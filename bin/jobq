@@ -1,8 +1,61 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/jobq.sh
+source "$script_dir/../lib/jobq.sh"
+
 usage() {
-  printf '%s\n' 'usage: jobq <command> [args]'
+  cat <<'USAGE'
+usage: jobq <command> [args]
+
+commands:
+  init [dir]            create queue directories
+  add <name> [payload]  enqueue a job
+  claim [worker]        claim the oldest pending job
+  done <claimed-id>     mark a claimed job done
+  list                  show counts and pending ids
+  help                  show this text
+USAGE
 }
 
-usage
+main() {
+  local cmd=${1:-help}
+  local home
+  case "$cmd" in
+    init)
+      home=${2:-$(jobq_home)}
+      jobq_init "$home"
+      printf 'queue %s\n' "$home"
+      ;;
+    add)
+      [ $# -ge 2 ] || { usage >&2; return 2; }
+      home=$(jobq_home)
+      jobq_init "$home"
+      jobq_add "$home" "$2" "${3:-}"
+      ;;
+    claim)
+      home=$(jobq_home)
+      jobq_init "$home"
+      jobq_claim "$home" "${2:-worker}"
+      ;;
+    done)
+      [ $# -ge 2 ] || { usage >&2; return 2; }
+      home=$(jobq_home)
+      jobq_done "$home" "$2"
+      ;;
+    list)
+      home=$(jobq_home)
+      jobq_list "$home"
+      ;;
+    help|-h|--help)
+      usage
+      ;;
+    *)
+      usage >&2
+      return 2
+      ;;
+  esac
+}
+
+main "$@"
