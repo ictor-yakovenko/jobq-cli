@@ -36,3 +36,8 @@ pass empty
 counts=$("$root/bin/jobq" list)
 printf '%s\n' "$counts" | grep -q '^done 1$' || fail list
 pass list
+
+if "$root/bin/jobq" add 'bad name' >/dev/null 2>&1; then
+  fail bad-name
+fi
+pass bad-name
